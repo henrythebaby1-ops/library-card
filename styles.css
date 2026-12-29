@@ -64,7 +64,11 @@ button.quiet:hover { color: var(--ink); }
 .band { position: absolute; left: 0; right: 0; top: 8.33%; height: 49.4%; background: var(--band); }
 .print svg { position: absolute; inset: 0; width: 100%; height: 100%; fill-rule: evenodd; }
 .print text { font-family: "Myriad Pro", "Avenir Next", "Segoe UI", Roboto, system-ui, sans-serif; }
-.labels { fill: var(--label); }
+.labels { fill: var(--label); paint-order: stroke; stroke: var(--label-edge, transparent); stroke-width: 7; stroke-linejoin: round; }
+/* A library's own card makes its name stand out. */
+.labels[data-mark] path { opacity: .82; }
+.labels path.marked { opacity: 1; fill: #ffe27a; }
+.plate svg, .swatch svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 [data-card="clear"] .labels { backface-visibility: visible; -webkit-backface-visibility: visible; filter: drop-shadow(1px 2px 1px rgba(0, 0, 0, .35)); }
 .glare { overflow: hidden; pointer-events: none;
   background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, var(--shine, .3)) 49%, rgba(255, 255, 255, .05) 54%, transparent 62%) no-repeat;
@@ -121,29 +125,53 @@ button.quiet:hover { color: var(--ink); }
 .tabs { display: flex; gap: 4px; margin-top: 20px; }
 .tabs button { min-height: 44px; padding: 0 14px; border: 0; border-radius: 0; background: none; color: var(--soft); box-shadow: inset 0 -2px transparent; }
 .tabs button[aria-selected="true"] { color: var(--ink); box-shadow: inset 0 -2px var(--accent); }
-#bg-panel { width: 100%; text-align: center; }
+#theme-panel, #bg-panel { width: 100%; text-align: center; }
 #bg-note { color: var(--soft); font-size: .9rem; padding: 0 20px; }
 .row { display: flex; gap: 12px; width: 100%; overflow-x: auto; padding: 14px 20px 8px; scrollbar-width: none; }
 .row::before, .row::after { content: ""; margin: auto; }
 .theme { position: relative; flex: none; text-align: center; font-size: .85rem; color: var(--soft); cursor: pointer; }
 .theme input { position: absolute; opacity: 0; pointer-events: none; }
 .swatch { display: block; position: relative; width: 84px; aspect-ratio: 856 / 540; border-radius: 7px; overflow: hidden; background: var(--plate); margin-bottom: 6px; box-shadow: 0 0 0 1px var(--line); }
-.swatch i { position: absolute; left: 25%; bottom: 47%; width: 9%; height: 34%; background: var(--c2); box-shadow: 8px 0 var(--c3), 16px 0 var(--c1); }
+.swatch .band { z-index: 1; }
+.swatch i { z-index: 2; position: absolute; left: 25%; bottom: 47%; width: 9%; height: 34%; background: var(--c2); box-shadow: 8px 0 var(--c3), 16px 0 var(--c1); }
 .theme input:checked + .swatch { box-shadow: 0 0 0 3px var(--bg2), 0 0 0 6px var(--accent); }
 .theme input:focus-visible + .swatch { outline: 3px solid var(--ink); outline-offset: 7px; }
 .theme input:checked ~ span { color: var(--ink); font-weight: 600; }
+.pills { display: flex; justify-content: center; gap: 6px; margin-top: 12px; }
+.pills button { min-height: 44px; padding: 0 14px; font-size: .9rem; border-color: transparent; background: none; color: var(--soft); }
+.pills button[aria-pressed="true"] { color: var(--ink); background: var(--panel); border-color: var(--line); }
+.bg-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; padding: 4px 20px 6px; }
 .bg-swatch { display: block; width: 84px; aspect-ratio: 856 / 540; border-radius: 7px; margin-bottom: 6px; box-shadow: 0 0 0 1px var(--line); background: var(--pic) center / cover; }
 [data-pic="plain"] { --pic: linear-gradient(var(--bg), var(--bg2)); }
 [data-pic="rain"] { --pic: radial-gradient(circle at 24% 72%, #ffb35e 0 9%, transparent 11%), radial-gradient(circle at 52% 60%, #e2503a 0 7%, transparent 9%), radial-gradient(circle at 78% 76%, #ffe6b8 0 10%, transparent 12%), radial-gradient(ellipse at 40% 26%, #a9c4d6 0 4%, transparent 6%), radial-gradient(ellipse at 66% 34%, #a9c4d6 0 3%, transparent 5%), linear-gradient(#0c1a2a, #2a3846); }
 [data-pic="snow"] { --pic: radial-gradient(circle at 20% 30%, #fff 0 4%, transparent 5%), radial-gradient(circle at 55% 18%, #fff 0 3%, transparent 4%), radial-gradient(circle at 80% 42%, #fff 0 5%, transparent 6%), radial-gradient(circle at 40% 55%, #fff 0 3%, transparent 4%), linear-gradient(#6f8fa8 70%, #edf4f7 71%); }
 [data-pic="aurora"] { --pic: linear-gradient(100deg, transparent 20%, rgba(40, 240, 140, .8) 42%, rgba(130, 70, 240, .7) 62%, transparent 80%), linear-gradient(#050a20, #0b2a33); }
+[data-pic="snowforest"] { --pic: url(media/snow-small.jpg); }
+[data-pic="cabin"] { --pic: url(media/cabin-small.jpg); }
+[data-pic="ocean"] { --pic: url(media/ocean-small.jpg); }
+[data-pic="fire"] { --pic: url(media/fire-small.jpg); }
+[data-pic="library"] { --pic: url(media/library-small.jpg); }
+[data-pic="stream"] { --pic: url(media/stream-small.jpg); }
 [data-pic="media"] { --pic: linear-gradient(135deg, transparent 60%, #2f6b4a 61%), linear-gradient(35deg, #4f8794 42%, transparent 43%), radial-gradient(circle at 72% 28%, #ffd76a 0 10%, transparent 12%), linear-gradient(#a5d2ee, #dff0f8); }
 .theme input:checked + .bg-swatch { box-shadow: 0 0 0 3px var(--bg2), 0 0 0 6px var(--accent); }
 .theme input:focus-visible + .bg-swatch { outline: 3px solid var(--ink); outline-offset: 7px; }
 
 #backdrop { position: fixed; inset: 0; z-index: -1; overflow: hidden; }
 #backdrop > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.blurred #backdrop > * { filter: blur(16px); inset: -40px; width: calc(100% + 80px); height: calc(100% + 80px); }
 body { isolation: isolate; }
+
+/* Full screen: only the card and the button to leave. */
+#viewer { position: relative; }
+#view-tools { position: absolute; top: 12px; right: 20px; z-index: 2; display: flex; gap: 8px; }
+#blur[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.shrink, .solo .expand { display: none; }
+.solo .shrink { display: block; }
+.solo header, .solo #controls { display: none; }
+.solo #viewer { padding: 0; }
+.solo #stage { --w: min(86vw, 108dvh, 1100px); min-height: 100dvh; }
+.solo #view-tools { top: calc(14px + env(safe-area-inset-top)); opacity: .65; }
+.solo #view-tools:is(:hover, :focus-within) { opacity: 1; }
 /* Over a picture, the controls sit on their own panel so they stay readable. */
 .pictured header, .pictured #controls { background: color-mix(in srgb, var(--panel) 86%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 .pictured #viewer { padding-bottom: 0; }

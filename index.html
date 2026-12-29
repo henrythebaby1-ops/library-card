@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <script src="mode.js"></script>
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=2">
 </head>
 <body>
 <div id="backdrop" aria-hidden="true"><canvas id="scene" hidden></canvas><img id="bg-photo" alt="" hidden><video id="bg-video" muted loop playsinline hidden></video></div>
@@ -46,6 +46,13 @@
     <div id="shadow"></div>
     <div id="card" class="themed"></div>
   </div>
+  <div id="view-tools">
+  <button id="blur" type="button" aria-pressed="false" aria-label="Blur the background" hidden>Blur</button>
+  <button id="solo" class="icon-btn" type="button" aria-label="Show only the card, full screen">
+    <svg class="expand" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>
+    <svg class="shrink" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg>
+  </button>
+  </div>
   <div id="controls">
     <p id="hint">Drag to turn, tap to flip</p>
     <div class="actions">
@@ -53,14 +60,19 @@
       <button id="scan" class="primary" type="button">Scan barcode</button>
     </div>
     <div class="tabs" role="tablist" aria-label="Customize">
-      <button id="tab-themes" role="tab" type="button" aria-selected="true" aria-controls="theme-row">Card theme</button>
+      <button id="tab-themes" role="tab" type="button" aria-selected="true" aria-controls="theme-panel">Card theme</button>
       <button id="tab-bgs" role="tab" type="button" aria-selected="false" aria-controls="bg-panel" tabindex="-1">Background</button>
     </div>
-    <div id="theme-row" class="row" role="tabpanel" aria-labelledby="tab-themes"></div>
+    <div id="theme-panel" role="tabpanel" aria-labelledby="tab-themes">
+      <div id="theme-groups" class="pills" role="group" aria-label="Kind of theme"></div>
+      <div id="theme-row" class="row"></div>
+    </div>
     <div id="bg-panel" role="tabpanel" aria-labelledby="tab-bgs" hidden>
       <div id="bg-row" class="row"></div>
       <p id="bg-note" role="status"></p>
-      <button id="bg-change" class="quiet" type="button" hidden>Choose a different photo or video</button>
+      <div class="bg-actions">
+        <button id="bg-change" type="button" hidden>Change photo or video</button>
+      </div>
       <input id="bg-file" type="file" accept="image/*,video/*" hidden>
     </div>
     <a id="library-link" target="_blank" rel="noopener noreferrer">Open library website</a>
@@ -77,6 +89,6 @@
   </div>
 </dialog>
 <noscript>This card needs JavaScript to unlock.</noscript>
-<script src="app.js" type="module"></script>
+<script src="app.js?v=2" type="module"></script>
 </body>
 </html>

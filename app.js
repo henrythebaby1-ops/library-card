@@ -1,4 +1,5 @@
-import { showScene, hideScene, pauseScene, redrawScene } from "./scenes.js";
+import { showScene, hideScene, pauseScene, redrawScene } from "./scenes.js?v=2";
+import { THEMES } from "./themes.js?v=2";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -81,10 +82,6 @@ function barcode(text) {
 }
 
 /* ---------- Card ---------- */
-const THEMES = [
-  ["clear", "Original"], ["midnight", "Midnight"], ["sunset", "Sunset"], ["redwood", "Redwood"],
-  ["holo", "Hologram"], ["gold", "Gold"], ["shelf", "Bookshelf"], ["datedue", "Date due"],
-];
 const THICKNESS = 7;
 
 function buildCard(card) {
@@ -116,50 +113,99 @@ function buildCard(card) {
   $("library-link").href = card.link;
 }
 
-function setTheme(id) {
-  $("card").dataset.card = id;
-  store.set("card-theme", id);
+let themes = THEMES;
+const picture = (art) => art ? `<svg viewBox="0 0 856 540" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${art}</svg>` : "";
+function dress(el, theme) {
+  el.removeAttribute("style");
+  el.dataset.card = theme.id;
+  for (const [name, value] of Object.entries(theme.vars || {})) el.style.setProperty(name, value);
 }
-function buildThemes() {
+function setTheme(theme) {
+  const card = $("card");
+  dress(card, theme);
+  card.querySelectorAll(".plate").forEach((p) => { p.innerHTML = picture(theme.art); });
+  const labels = card.querySelector(".labels");
+  if (theme.mark) labels.dataset.mark = theme.mark; else delete labels.dataset.mark;
+  labels.querySelectorAll("path").forEach((p) => p.classList.toggle("marked", !!theme.mark && p.dataset.place === theme.mark));
+  paint();
+}
+function showGroup(group) {
+  $("theme-groups").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.textContent === group));
+  $("theme-row").querySelectorAll(".theme").forEach((t) => { t.hidden = t.dataset.group !== group; });
+  $("theme-row").scrollLeft = 0;
+}
+function buildThemes(card) {
+  themes = [...THEMES, ...(card.themes || []).map((t) => ({ ...t, group: "Libraries" }))];
   const saved = store.get("card-theme");
-  const current = THEMES.some(([id]) => id === saved) ? saved : "clear";
-  $("theme-row").innerHTML = THEMES.map(([id, name]) =>
-    `<label class="theme"><input type="radio" name="theme" value="${id}"${id === current ? " checked" : ""}>` +
-    `<b class="swatch" data-card="${id}"><b class="band"></b><i></i></b><span>${name}</span></label>`).join("");
-  $("theme-row").onchange = (e) => setTheme(e.target.value);
+  const current = themes.find((t) => t.id === saved) || themes[0];
+  const groups = ["Designs", "Libraries", "Teams"].filter((g) => themes.some((t) => t.group === g));
+  $("theme-groups").innerHTML = groups.map((g) => `<button type="button">${g}</button>`).join("");
+  $("theme-groups").onclick = (e) => { if (e.target.closest("button")) showGroup(e.target.textContent); };
+  $("theme-row").innerHTML = themes.map((t) =>
+    `<label class="theme" data-group="${t.group}"><input type="radio" name="theme" value="${t.id}"${t === current ? " checked" : ""}>` +
+    `<b class="swatch">${picture(t.art)}<b class="band"></b><i></i></b><span>${t.name}</span></label>`).join("");
+  $("theme-row").querySelectorAll(".swatch").forEach((s, n) => dress(s, themes[n]));
+  $("theme-row").onchange = (e) => {
+    const theme = themes.find((t) => t.id === e.target.value);
+    setTheme(theme);
+    store.set("card-theme", theme.id);
+  };
+  showGroup(current.group);
   setTheme(current);
 }
 
 /* ---------- Backgrounds ---------- */
-const BACKGROUNDS = [["plain", "Plain"], ["rain", "Rain"], ["snow", "Snow"], ["aurora", "Aurora"], ["media", "Photo or video"]];
-let background = "plain", media = null, mediaUrl = "";
+// "clip" backgrounds are looping videos in media/; "scene" ones are drawn live by scenes.js.
+const BACKGROUNDS = [
+  { id: "plain", name: "Plain" },
+  { id: "rain", name: "Rain", scene: true }, { id: "snow", name: "Snowfall", scene: true },
+  { id: "snowforest", name: "Snowy woods", clip: "snow" }, { id: "cabin", name: "Snowy cabin", clip: "cabin" },
+  { id: "aurora", name: "Aurora", scene: true }, { id: "ocean", name: "Ocean", clip: "ocean" },
+  { id: "stream", name: "Forest stream", clip: "stream" }, { id: "fire", name: "Fireplace", clip: "fire" },
+  { id: "library", name: "Library", clip: "library" }, { id: "media", name: "Photo or video" },
+];
+let background = BACKGROUNDS[0], media = null, mediaUrl = "";
 
+function setSource(el, src, poster = "") {
+  if (el.getAttribute("src") === src) return;
+  if (el.tagName === "VIDEO") { if (poster) el.poster = poster; else el.removeAttribute("poster"); }
+  el.src = src;
+}
 function showBackground(id) {
   const photo = $("bg-photo"), video = $("bg-video");
-  if (id === "media" && !media) id = "plain";
-  const drawn = id !== "plain" && id !== "media";
-  if (!drawn) hideScene();
-  else if (!showScene(id, $("scene"), calm.matches)) {
+  let bg = BACKGROUNDS.find((b) => b.id === id) || BACKGROUNDS[0];
+  if (bg.id === "media" && !media) bg = BACKGROUNDS[0];
+  if (!bg.scene) hideScene();
+  else if (!showScene(bg.id, $("scene"), calm.matches)) {
     $("bg-note").textContent = "This browser can't show animated backgrounds.";
-    id = "plain";
+    bg = BACKGROUNDS[0];
   }
-  const isVideo = id === "media" && media.type.startsWith("video/");
-  $("scene").hidden = !(id in { rain: 1, snow: 1, aurora: 1 });
-  photo.hidden = id !== "media" || isVideo;
+  background = bg;
+  const own = bg.id === "media";
+  if (own && !mediaUrl) mediaUrl = URL.createObjectURL(media);
+  const isVideo = !!bg.clip || (own && media.type.startsWith("video/"));
+  $("scene").hidden = !bg.scene;
+  photo.hidden = !own || isVideo;
   video.hidden = !isVideo;
-  if (!isVideo) video.pause();
-  if (id === "media") {
-    if (!mediaUrl) {
-      mediaUrl = URL.createObjectURL(media);
-      (isVideo ? video : photo).src = mediaUrl;
-    }
-    if (isVideo && !calm.matches) video.play().catch(() => {});
-  }
-  background = id;
-  document.body.classList.toggle("pictured", id !== "plain");
-  $("bg-change").hidden = id !== "media";
-  document.querySelector(`#bg-row [value="${id}"]`).checked = true;
+  if (own && !isVideo) setSource(photo, mediaUrl);
+  if (isVideo) {
+    if (own) setSource(video, mediaUrl); else setSource(video, `media/${bg.clip}.mp4`, `media/${bg.clip}.jpg`);
+    if (!calm.matches) video.play().catch(() => {});
+  } else video.pause();
+  document.body.classList.toggle("pictured", bg.id !== "plain");
+  $("bg-change").hidden = !own;
+  $("blur").hidden = bg.id === "plain";
+  document.querySelector(`#bg-row [value="${bg.id}"]`).checked = true;
 }
+function setBlur(on) {
+  document.body.classList.toggle("blurred", on);
+  $("blur").setAttribute("aria-pressed", on);
+}
+$("blur").onclick = () => {
+  const on = !document.body.classList.contains("blurred");
+  store.set("blur", on ? "on" : "off");
+  setBlur(on);
+};
 async function pickMedia(file) {
   $("bg-file").value = "";
   if (!file) return;
@@ -176,8 +222,10 @@ async function pickMedia(file) {
   catch { $("bg-note").textContent = "This file is too big to save, so you'll need to choose it again next time."; }
 }
 function mediaFailed() {
-  if (background !== "media") return;
-  $("bg-note").textContent = "This browser can't open that file. Try a JPG photo or an MP4 video.";
+  if (background.id === "media") $("bg-note").textContent = "This browser can't open that file. Try a JPG photo or an MP4 video.";
+  else if (background.clip) $("bg-note").textContent = "That background couldn't load. Check your connection and try again.";
+  else return;
+  $("bg-video").removeAttribute("src");
   showBackground("plain");
 }
 $("bg-photo").onerror = $("bg-video").onerror = mediaFailed;
@@ -185,13 +233,13 @@ $("bg-file").onchange = (e) => pickMedia(e.target.files[0]);
 $("bg-change").onclick = () => $("bg-file").click();
 
 async function buildBackgrounds() {
-  $("bg-row").innerHTML = BACKGROUNDS.map(([id, name]) =>
+  $("bg-row").innerHTML = BACKGROUNDS.map(({ id, name }) =>
     `<label class="theme"><input type="radio" name="background" value="${id}"><b class="bg-swatch" data-pic="${id}"></b><span>${name}</span></label>`).join("");
   $("bg-row").onchange = (e) => {
     const id = e.target.value;
     $("bg-note").textContent = "";
     if (id === "media" && !media) {
-      showBackground(background);
+      showBackground(background.id);
       $("bg-file").click();
       return;
     }
@@ -199,13 +247,13 @@ async function buildBackgrounds() {
     showBackground(id);
   };
   media = await loadMedia();
-  const saved = store.get("background");
-  showBackground(BACKGROUNDS.some(([id]) => id === saved) ? saved : "plain");
+  setBlur(store.get("blur") === "on");
+  showBackground(store.get("background"));
 }
 function quietBackground() {
   const quiet = document.hidden || $("scanner").open;
   pauseScene(quiet);
-  if (background !== "media" || $("bg-video").hidden || calm.matches) return;
+  if ($("bg-video").hidden || calm.matches) return;
   if (quiet) $("bg-video").pause(); else $("bg-video").play().catch(() => {});
 }
 document.addEventListener("visibilitychange", quietBackground);
@@ -322,6 +370,20 @@ stage.addEventListener("keydown", (e) => {
 });
 $("flip").onclick = flip;
 
+/* ---------- Full screen: just the card. iPhones can't make a page truly full screen,
+   so there the menus are hidden and the card fills the page. ---------- */
+const inSolo = () => document.body.classList.contains("solo");
+function setSolo(on) {
+  if (on === inSolo()) return;
+  document.body.classList.toggle("solo", on);
+  $("solo").setAttribute("aria-label", on ? "Leave full screen" : "Show only the card, full screen");
+  if (on) { scrollTo(0, 0); document.documentElement.requestFullscreen?.().catch(() => {}); }
+  else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+}
+$("solo").onclick = () => setSolo(!inSolo());
+document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) setSolo(false); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") setSolo(false); });
+
 /* ---------- Scan screen ---------- */
 let wake = null;
 async function keepAwake() {
@@ -342,7 +404,7 @@ $("copy").onclick = async () => {
 /* ---------- Sign in ---------- */
 function showCard(card) {
   buildCard(card);
-  buildThemes();
+  buildThemes(card);
   buildBackgrounds();
   $("lock").hidden = true;
   $("viewer").hidden = false;

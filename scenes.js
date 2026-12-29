@@ -79,22 +79,45 @@ vec3 rain(vec2 p) {
   return mix(fog, lens, m);
 }
 
-/* ----- Snow ----- */
+/* ----- Snow: misty woods, with flakes that go out of focus near and far ----- */
 vec3 snow(vec2 p) {
-  vec3 col = mix(mix(vec3(.82, .88, .91), vec3(.6, .71, .78), p.y + .5), mix(vec3(.13, .2, .3), vec3(.025, .05, .11), p.y + .5), night);
-  for (int i = 0; i < 3; i++) {
-    float f = float(i), h = -.12 - f * .11 + fbm(vec2(p.x * (1.5 + f) + f * 9., f)) * .2;
-    float tree = abs(fract(p.x * (15. - f * 4.)) - .5) * (.2 + .06 * f) * step(.3, h12(vec2(floor(p.x * (15. - f * 4.)), f)));
-    vec3 pine = mix(mix(vec3(.55, .66, .71), vec3(.27, .4, .42), f * .5), mix(vec3(.09, .15, .22), vec3(.025, .055, .08), f * .5), night);
-    if (h12(vec2(floor(p.x * (15. - f * 4.)), f)) > .3) col = mix(col, pine, smoothstep(.004, -.004, p.y - h - .085 - .03 * f + tree));
-    col = mix(col, mix(vec3(.9, .94, .96), vec3(.2, .29, .4), night) * (1. - f * .04), smoothstep(.005, -.005, p.y - h));
+  vec3 mist = mix(mix(vec3(.8, .84, .87), vec3(.68, .74, .79), smoothstep(-.3, .5, p.y)), mix(vec3(.17, .22, .3), vec3(.05, .075, .125), smoothstep(-.3, .5, p.y)), night);
+  vec3 col = mist;
+  for (int i = 0; i < 4; i++) {
+    float f = float(i), near = f / 3., z = 15. - f * 3.4;
+    float x = p.x * z + f * 13.7, id = floor(x);
+    vec3 r = h32(vec2(id, f));
+    float lean = (r.y - .5) * .12 * p.y * z * .3;
+    float bark = (noise(vec2(p.y * 26., id)) - .5) * .05;
+    float d = abs(fract(x) - .5 - (r.x - .5) * .4 - lean) + bark, half_w = .07 + .1 * r.z, soft = mix(.09, .035, near);
+    float trunk = smoothstep(half_w + soft, half_w - soft * .4, d) * step(.38, r.y);
+    float foot = -.1 - near * .2 + (noise(vec2(p.x * 2.4 + f * 5., f)) - .5) * .07;
+    vec3 wood = mix(vec3(.2, .19, .19), vec3(.018, .024, .035), night) * (.75 + .5 * noise(vec2(x * 22., p.y * 34.)));
+    float side = smoothstep(half_w * .2, half_w, fract(x) - .5 - (r.x - .5) * .4 - lean) * smoothstep(.35, .65, noise(vec2(id * 7., p.y * 19.)));
+    wood = mix(wood, mix(vec3(.88, .91, .93), vec3(.27, .33, .42), night), side * .8);
+    col = mix(col, mix(mist, wood, .16 + near * .72), trunk * smoothstep(foot - .012, foot + .012, p.y));
+    float drift = smoothstep(foot + .03, foot - .02, p.y);
+    vec3 ground = mix(vec3(.87, .9, .925), vec3(.21, .265, .36), night) * (.9 + .16 * fbm(vec2(p.x * 5. + f * 3., p.y * 22.)));
+    col = mix(col, mix(mist, ground, .35 + near * .65), drift);
+    col = mix(col, mist, .1 * (1. - near));
   }
-  for (int i = 0; i < 7; i++) {
-    float f = float(i), z = 4. + f * 3.2;
-    vec2 q = p * z; q.y += time * (.75 + .1 * f); q.x += sin(time * .35 + f * 2. + q.y * .3) * .5 + f * 3.1;
-    vec3 r = h32(floor(q) + f * 17.);
-    float d = length(fract(q) - .5 - (r.xy - .5) * .6), rad = .05 + .09 * r.z, blur = f < 2. ? .9 : .5;
-    col = mix(col, mix(vec3(1.), vec3(.86, .92, 1.), night), smoothstep(rad, rad * (1. - blur), d) * (f < 2. ? .5 : .85) * step(.25, fract(r.z * 7.)));
+  float gust = noise(vec2(time * .13, 3.)) - .5;
+  for (int i = 0; i < 13; i++) {
+    float f = float(i), z = 2.2 + f * f * .22 + f * 1.1;          // small z is close to the lens
+    float out_of_focus = clamp(abs(1. / z - .1) * 3.2, .0, 1.);
+    vec2 q = p * z;
+    q.x += time * (.16 + .1 * sin(f * 2.4)) + gust * 2.4 + f * 7.3 + sin(q.y * .8 + time * .5 + f * 4.) * .22;
+    q.y += time * (.62 + .13 * sin(f * 5.1));
+    vec3 r = h32(floor(q) + f * 23.);
+    if (r.z < .42) continue;
+    vec2 d = fract(q) - .5 - (r.xy - .5) * .42;
+    d.x += d.y * (.07 + gust * .14);                                // slanted by the wind
+    d.y *= .9;                                                     // stretched by motion
+    float a = atan(d.y, d.x), rough = 1. + .08 * sin(a * 3. + r.x * 20.) + .05 * sin(a * 5. + r.y * 30.);
+    float rad = (.034 + .062 * fract(r.z * 17.)) * mix(1., 1.9, out_of_focus) * mix(rough, 1., out_of_focus);
+    float flake = smoothstep(rad, rad * mix(.05, .5, out_of_focus), length(d));
+    float glow = mix(1., .26, out_of_focus) * mix(1., .55, f / 12.);
+    col = mix(col, mix(vec3(.985, .99, 1.), vec3(.8, .87, .97), night), flake * glow);
   }
   return col;
 }
