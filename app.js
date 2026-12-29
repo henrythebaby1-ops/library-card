@@ -1,5 +1,5 @@
-import { showScene, hideScene, pauseScene, redrawScene } from "./scenes.js?v=2";
-import { THEMES } from "./themes.js?v=2";
+import { showScene, hideScene, pauseScene, redrawScene } from "./scenes.js?v=3";
+import { THEMES } from "./themes.js?v=3";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -134,6 +134,10 @@ function showGroup(group) {
   $("theme-row").querySelectorAll(".theme").forEach((t) => { t.hidden = t.dataset.group !== group; });
   $("theme-row").scrollLeft = 0;
 }
+function chooseTheme(theme) {
+  setTheme(theme);
+  store.set("card-theme", theme.id);
+}
 function buildThemes(card) {
   themes = [...THEMES, ...(card.themes || []).map((t) => ({ ...t, group: "Libraries" }))];
   const saved = store.get("card-theme");
@@ -145,11 +149,7 @@ function buildThemes(card) {
     `<label class="theme" data-group="${t.group}"><input type="radio" name="theme" value="${t.id}"${t === current ? " checked" : ""}>` +
     `<b class="swatch">${picture(t.art)}<b class="band"></b><i></i></b><span>${t.name}</span></label>`).join("");
   $("theme-row").querySelectorAll(".swatch").forEach((s, n) => dress(s, themes[n]));
-  $("theme-row").onchange = (e) => {
-    const theme = themes.find((t) => t.id === e.target.value);
-    setTheme(theme);
-    store.set("card-theme", theme.id);
-  };
+  $("theme-row").onchange = (e) => chooseTheme(themes.find((t) => t.id === e.target.value));
   showGroup(current.group);
   setTheme(current);
 }
@@ -275,6 +275,75 @@ tabs.forEach((t, i) => {
     tabs[1 - i].focus();
   };
 });
+
+/* ---------- My library: nearest branch, worked out on this device ---------- */
+let branches = [];
+function miles(a, b) {
+  const rad = Math.PI / 180, dLat = (b.lat - a.lat) * rad, dLng = (b.lng - a.lng) * rad;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) ** 2;
+  return 7917.6 * Math.asin(Math.sqrt(h));
+}
+const away = (d) => d < 0.1 ? "Right here" : `${d < 10 ? d.toFixed(1) : Math.round(d).toLocaleString()} miles away`;
+function say(title, ...lines) {
+  const strong = document.createElement("strong");
+  strong.textContent = title;
+  $("finder-result").replaceChildren(strong, ...lines.map((text) => {
+    const line = document.createElement("div");
+    line.textContent = text;
+    return line;
+  }));
+}
+function showBranch(branch, distance, next) {
+  const theme = themes.find((t) => t.mark === branch.mark);
+  if (theme) {
+    chooseTheme(theme);
+    $("theme-row").querySelector(`[value="${theme.id}"]`).checked = true;
+    showGroup(theme.group);
+  }
+  say(branch.name, ...(distance === undefined ? [] : [away(distance)]), branch.address, ...(theme ? ["Your card now has this library's design."] : []));
+  $("finder-directions").hidden = false;
+  $("finder-directions").href = "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(`${branch.name}, ${branch.address}`);
+  $("finder-next").hidden = !next;
+  if (next) {
+    $("finder-next").textContent = `Next closest: ${next.branch.name}, ${next.distance.toFixed(1)} mi`;
+    $("finder-next").onclick = () => { $("finder-city").value = ""; showBranch(next.branch, next.distance); $("finder-retry").hidden = false; };
+  }
+}
+let search = 0;
+function findNearest() {
+  const id = ++search;
+  $("finder-city").value = "";
+  for (const el of ["finder-directions", "finder-next", "finder-retry"]) $(el).hidden = true;
+  say("Finding you…", "If your browser asks, allow location.");
+  const fail = (title, text) => { if (id === search) { say(title, text); $("finder-retry").hidden = false; } };
+  if (!navigator.geolocation) return fail("Location isn't available", "Pick your city below instead.");
+  navigator.geolocation.getCurrentPosition(({ coords }) => {
+    if (id !== search || !$("finder").open) return; // a city was picked, or the window was closed
+    const here = { lat: coords.latitude, lng: coords.longitude };
+    const near = branches.map((branch) => ({ branch, distance: miles(here, branch) })).sort((a, b) => a.distance - b.distance);
+    showBranch(near[0].branch, near[0].distance, near[1]);
+  }, (err) => {
+    if (err.code === 1) fail("Location is turned off", "Allow location for this site in your browser settings, or pick your city below.");
+    else fail("Couldn't find you", "Try again, or pick your city below.");
+  }, { timeout: 15000, maximumAge: 60000 });
+}
+function buildFinder(card) {
+  branches = card.branches || [];
+  $("locate").hidden = !branches.length;
+  $("finder-city").replaceChildren(new Option("Choose a city", ""), ...(card.cities || []).map(([city, mark]) => new Option(city, mark)));
+}
+$("locate").onclick = () => { $("finder").showModal(); findNearest(); };
+$("finder-retry").onclick = findNearest;
+$("finder-city").onchange = (e) => {
+  const branch = branches.find((b) => b.mark === e.target.value);
+  if (!branch) return;
+  search++;
+  showBranch(branch);
+  $("finder-retry").hidden = false;
+};
+$("finder-close").onclick = () => $("finder").close();
+// The close event arrives late, so ignore it if the window is already open again.
+$("finder").addEventListener("close", () => { if (!$("finder").open) search++; });
 
 /* ---------- 3D motion ---------- */
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
@@ -406,6 +475,7 @@ function showCard(card) {
   buildCard(card);
   buildThemes(card);
   buildBackgrounds();
+  buildFinder(card);
   $("lock").hidden = true;
   $("viewer").hidden = false;
   $("signout").hidden = false;

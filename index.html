@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <script src="mode.js"></script>
-<link rel="stylesheet" href="styles.css?v=2">
+<link rel="stylesheet" href="styles.css?v=3">
 </head>
 <body>
 <div id="backdrop" aria-hidden="true"><canvas id="scene" hidden></canvas><img id="bg-photo" alt="" hidden><video id="bg-video" muted loop playsinline hidden></video></div>
@@ -46,6 +46,9 @@
     <div id="shadow"></div>
     <div id="card" class="themed"></div>
   </div>
+  <button id="locate" type="button" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.300 7-11.500a7 7 0 1 0-14 0C5 14.700 12 21 12 21Z"/><circle cx="12" cy="9.500" r="2.400"/></svg>My library
+  </button>
   <div id="view-tools">
   <button id="blur" type="button" aria-pressed="false" aria-label="Blur the background" hidden>Blur</button>
   <button id="solo" class="icon-btn" type="button" aria-label="Show only the card, full screen">
@@ -88,7 +91,20 @@
     <button id="scan-close" type="button">Done</button>
   </div>
 </dialog>
+<dialog id="finder" aria-labelledby="finder-title">
+  <h2 id="finder-title">My library</h2>
+  <div id="finder-result" role="status"></div>
+  <div class="finder-links">
+    <a id="finder-directions" target="_blank" rel="noopener noreferrer" hidden>Get directions</a>
+    <button id="finder-next" type="button" hidden></button>
+    <button id="finder-retry" type="button" hidden>Use my location</button>
+  </div>
+  <label for="finder-city">Or pick your city</label>
+  <select id="finder-city"></select>
+  <p class="finder-privacy">Your location is checked once when you tap the button. It stays on this device and isn't saved.</p>
+  <button id="finder-close" class="primary" type="button">Done</button>
+</dialog>
 <noscript>This card needs JavaScript to unlock.</noscript>
-<script src="app.js?v=2" type="module"></script>
+<script src="app.js?v=3" type="module"></script>
 </body>
 </html>

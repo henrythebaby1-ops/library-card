@@ -24,6 +24,10 @@ The clips in `media/` are trimmed and looped versions of videos from [Pixabay](h
 
 The team themes are fan designs that use colors only. They aren't affiliated with or endorsed by any team.
 
+## Location
+
+My library asks the browser for your location once per tap and compares it with the library list on your device. The location isn't sent or saved.
+
 ## Change the password
 
 This needs the unencrypted `private/card.json`, which is never committed.

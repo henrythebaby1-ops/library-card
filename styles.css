@@ -163,11 +163,13 @@ body { isolation: isolate; }
 
 /* Full screen: only the card and the button to leave. */
 #viewer { position: relative; }
+#locate { position: absolute; top: 12px; left: 20px; z-index: 2; display: flex; align-items: center; gap: 7px; padding: 0 14px 0 11px; }
+#locate svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
 #view-tools { position: absolute; top: 12px; right: 20px; z-index: 2; display: flex; gap: 8px; }
 #blur[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .shrink, .solo .expand { display: none; }
 .solo .shrink { display: block; }
-.solo header, .solo #controls { display: none; }
+.solo header, .solo #controls, .solo #locate { display: none; }
 .solo #viewer { padding: 0; }
 .solo #stage { --w: min(86vw, 108dvh, 1100px); min-height: 100dvh; }
 .solo #view-tools { top: calc(14px + env(safe-area-inset-top)); opacity: .65; }
@@ -188,6 +190,19 @@ body { isolation: isolate; }
 .scan-actions { display: flex; gap: 10px; margin-top: 8px; }
 .scan-actions button { background: #fff; color: #000; border-color: #888; }
 .scan-actions #scan-close { background: #005f79; border-color: #005f79; color: #fff; }
+
+#finder { width: min(400px, calc(100vw - 32px)); padding: 24px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--ink); }
+#finder::backdrop { background: rgba(5, 18, 24, .55); }
+#finder h2 { font-size: 1.05rem; font-weight: 600; color: var(--soft); }
+#finder-result { min-height: 5.600em; margin: 6px 0 14px; }
+#finder-result strong { display: block; font-size: 1.6rem; line-height: 1.2; font-weight: 600; margin-bottom: 6px; }
+.finder-links { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.finder-links button { max-width: 100%; white-space: normal; text-align: left; padding: 9px 16px; line-height: 1.3; }
+.finder-links a { color: var(--ink); font-weight: 600; text-underline-offset: 3px; padding: 6px 0; }
+#finder label { display: block; font-weight: 600; margin: 20px 0 6px; }
+#finder select { width: 100%; height: 48px; padding: 0 12px; font: inherit; color: var(--ink); background: var(--bg); border: 1.5px solid var(--line); border-radius: 10px; }
+.finder-privacy { color: var(--soft); font-size: .88rem; margin: 14px 0 18px; }
+#finder-close { width: 100%; }
 
 @media (orientation: landscape) and (max-height: 500px) {
   #stage { min-height: 74dvh; --w: 84dvh; }
